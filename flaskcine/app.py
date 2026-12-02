@@ -1,4 +1,4 @@
-from flask import Flask, jsonify,render_template,redirect,url_for
+from flask import Flask, jsonify,render_template,redirect,url_for,request
 import pymysql
 import pymysql.cursors
 from config import Config
@@ -13,9 +13,6 @@ def get_db_connection():
         database=Config.DB_NAME,
         cursorclass=pymysql.cursors.DictCursor
     )
-
-
-
 @app.route('/')
 def home():
     connection = None
@@ -61,7 +58,6 @@ def home():
     finally:
         if connection is not None:
             connection.close()
-
 
 # Route sans variable : redirection vers l'accueil
 @app.route('/film/')
@@ -129,8 +125,6 @@ def film_avec_variable(id_film):
         if connection is not None:
             connection.close()
 
-
-
 @app.route('/seance/<int:numSalle>')
 def seances(numSalle):
 
@@ -142,32 +136,33 @@ def seances(numSalle):
         with connection.cursor() as cursor:
 
             sql = """
-                  SELECT seance.id       AS id_seance, \
-                         seance.date     AS horaire, \
-                         seance.langue, \
-                         film.id         AS id_film, \
-                         film.nom_film   AS titre_film, \
-                         film.resume, \
-                         salle.num_salle AS numero_salle
+                SELECT
+                    seance.id AS id_seance,
+                    seance.date AS horaire,
+                    seance.langue,
+                    film.id AS id_film,
+                    film.nom_film AS titre_film,
+                    film.resume,
+                    salle.num_salle AS numero_salle
 
-                  FROM seance
+                FROM salle
 
-                           JOIN film
-                                ON film.id_seance = seance.id
+                INNER JOIN film
+                    ON salle.id_film = film.id
 
-                           JOIN salle
-                                ON salle.id_film = film.id
+                INNER JOIN seance
+                    ON film.id_seance = seance.id
 
-                  WHERE salle.num_salle = %s
+                WHERE salle.num_salle = %s
 
-                  ORDER BY seance.date ASC \
-                  """
-
-            cursor.execute(sql, (numSalle,))
-            resultat = cursor.fetchall()
+                ORDER BY seance.date ASC
+            """
 
             cursor.execute(sql, (numSalle,))
             resultat = cursor.fetchall()
+
+            print("Salle demandée :", numSalle)
+            print("Séances trouvées :", resultat)
 
         return render_template(
             'seance.html',
@@ -181,7 +176,6 @@ def seances(numSalle):
     finally:
         if connection is not None:
             connection.close()
-
 
 @app.route('/getseance/<int:numSalle>')
 def getseances(numSalle):
@@ -241,7 +235,30 @@ def getseances(numSalle):
         if connection is not None:
             connection.close()
 
+@app.route('/form', methods=['GET', 'POST'])
+def formulaire():
 
+    if request.method == 'POST':
+
+        # Récupération des données du formulaire
+        titre = request.form.get('titre')
+        duree = request.form.get('duree')
+        langue = request.form.get('langue')
+        interdit = request.form.get('interdit')
+        resume = request.form.get('resume')
+        affiche = request.form.get('affiche')
+
+        # Affichage des informations dans la console
+        print("----- NOUVEAU FILM -----")
+        print("Titre :", titre)
+        print("Durée :", duree, "minutes")
+        print("Langue :", langue)
+        print("Interdit aux moins de 16 ans :", interdit)
+        print("Résumé :", resume)
+        print("Affiche :", affiche)
+        print("------------------------")
+
+    return render_template('formulaire.html', titre=titre)
 
 if __name__ == '__main__':
     app.run(debug=True)
