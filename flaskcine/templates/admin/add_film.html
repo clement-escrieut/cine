@@ -1,0 +1,85 @@
+
+{% extends "base_admin.html" %}
+
+{% block contenu %}
+
+{% if erreur %}
+    <div class="alert alert-danger mt-3">
+        {{ erreur }}
+    </div>
+{% endif %}
+
+    {% if titre %}
+    <div class="alert alert-success mt-3">
+        Le film {{ titre }} est enregistré.
+    </div>
+{% endif %}
+
+<div class="container">
+
+    <h2 class="mb-4">Ajouter un film</h2>
+
+    <form method="POST">
+
+        <!-- Titre du film -->
+        <div class="mb-3">
+            <label for="titre" class="form-label">Titre du film :</label>
+            <input type="text" class="form-control"
+                   id="titre" name="titre" minlength="1" maxlength="100" required>
+        </div>
+
+        <!-- Durée -->
+        <div class="mb-3">
+            <label for="duree" class="form-label">Durée en minutes :</label>
+            <input type="number" class="form-control"
+                   id="duree" name="duree"
+                   min="1" max="600" step="1" required>
+        </div>
+
+        <!-- Langue -->
+        <div class="mb-3">
+            <label for="langue" class="form-label">Langue :</label>
+            <select class="form-select" id="langue" name="langue">
+                <option value="Français">Français</option>
+                <option value="Anglais">Anglais</option>
+                <option value="Espagnol">Espagnol</option>
+                <option value="Allemand">Allemand</option>
+                <option value="Japonais">Japonais</option>
+                <option value="Chinois">Chinois</option>
+                <option value="Autre">Autre</option>
+            </select>
+        </div>
+
+        <!-- Interdiction moins de 16 ans -->
+        <div class="mb-3 form-check">
+            <input type="checkbox" class="form-check-input"
+                   id="interdit" name="interdit" value="oui">
+            <label for="interdit" class="form-check-label">
+                Interdiction aux moins de 16 ans
+            </label>
+        </div>
+
+        <!-- Résumé -->
+        <div class="mb-3">
+            <label for="resume" class="form-label">Résumé :</label>
+            <textarea class="form-control" id="resume"
+                      name="resume" rows="5" maxlength="600" required></textarea>
+        </div>
+
+        <!-- Affiche -->
+        <div class="mb-3">
+            <label for="affiche" class="form-label">Affiche :</label>
+            <input type="text" class="form-control"
+                   id="affiche" name="affiche" required>
+        </div>
+
+        <!-- Bouton -->
+        <button type="submit" class="btn btn-primary">
+            Ajouter le film
+        </button>
+
+    </form>
+
+</div>
+
+{% endblock %}

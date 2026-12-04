@@ -1,9 +1,11 @@
-from flask import Flask, jsonify,render_template,redirect,url_for
+
+from flask import Flask, jsonify, render_template, redirect, url_for, request
 import pymysql
 import pymysql.cursors
 from config import Config
 
 app = Flask(__name__)
+
 
 def get_db_connection():
     return pymysql.connect(
@@ -13,7 +15,6 @@ def get_db_connection():
         database=Config.DB_NAME,
         cursorclass=pymysql.cursors.DictCursor
     )
-
 
 
 @app.route('/')
@@ -49,7 +50,7 @@ def home():
             cursor.execute(sql)
             resultat = cursor.fetchone()
 
-        # Affichage du template HTML avec les données récupérées
+        # Affichage du template HTML
         return render_template('index.html', seance=resultat)
 
     except pymysql.MySQLError as error:
@@ -70,7 +71,6 @@ def film_sans_variable():
 
 
 # Route avec variable : affichage des informations du film
-
 @app.route('/film/<int:id_film>')
 def film_avec_variable(id_film):
 
@@ -130,7 +130,6 @@ def film_avec_variable(id_film):
             connection.close()
 
 
-
 @app.route('/seance/<int:numSalle>')
 def seances(numSalle):
 
@@ -142,32 +141,33 @@ def seances(numSalle):
         with connection.cursor() as cursor:
 
             sql = """
-                  SELECT seance.id       AS id_seance, \
-                         seance.date     AS horaire, \
-                         seance.langue, \
-                         film.id         AS id_film, \
-                         film.nom_film   AS titre_film, \
-                         film.resume, \
-                         salle.num_salle AS numero_salle
+                SELECT
+                    seance.id AS id_seance,
+                    seance.date AS horaire,
+                    seance.langue,
+                    film.id AS id_film,
+                    film.nom_film AS titre_film,
+                    film.resume,
+                    salle.num_salle AS numero_salle
 
-                  FROM seance
+                FROM salle
 
-                           JOIN film
-                                ON film.id_seance = seance.id
+                INNER JOIN film
+                    ON salle.id_film = film.id
 
-                           JOIN salle
-                                ON salle.id_film = film.id
+                INNER JOIN seance
+                    ON film.id_seance = seance.id
 
-                  WHERE salle.num_salle = %s
+                WHERE salle.num_salle = %s
 
-                  ORDER BY seance.date ASC \
-                  """
-
-            cursor.execute(sql, (numSalle,))
-            resultat = cursor.fetchall()
+                ORDER BY seance.date ASC
+            """
 
             cursor.execute(sql, (numSalle,))
             resultat = cursor.fetchall()
+
+            print("Salle demandée :", numSalle)
+            print("Séances trouvées :", resultat)
 
         return render_template(
             'seance.html',
@@ -240,6 +240,136 @@ def getseances(numSalle):
     finally:
         if connection is not None:
             connection.close()
+
+
+
+
+@app.route('/admin/add_film', methods=['GET', 'POST'])
+def add_film():
+
+    connection = None
+
+    if request.method == 'POST':
+
+        # Récupération des champs
+        titre = request.form.get('titre', '').strip()
+        duree = request.form.get('duree', '').strip()
+        langue = request.form.get('langue', '').strip()
+        interdit = 1 if request.form.get('interdit') == 'oui' else 0
+        resume = request.form.get('resume', '').strip()
+        affiche = request.form.get('affiche', '').strip()
+
+        # Vérification du titre
+        if not titre:
+            return render_template(
+                'admin/add_film.html',
+                erreur="Le titre est obligatoire."
+            )
+
+        if len(titre) > 100:
+            return render_template(
+                'admin/add_film.html',
+                erreur="Le titre ne doit pas dépasser 100 caractères."
+            )
+
+        # Vérification de la durée
+        try:
+            duree = int(duree)
+        except (ValueError, TypeError):
+            return render_template(
+                'admin/add_film.html',
+                erreur="La durée doit être un nombre entier."
+            )
+
+        if duree < 1 or duree > 600:
+            return render_template(
+                'admin/add_film.html',
+                erreur="La durée doit être comprise entre 1 et 600 minutes."
+            )
+
+        # Vérification de la langue
+        langues_autorisees = [
+            "Français",
+            "Anglais",
+            "Espagnol",
+            "Allemand",
+            "Japonais",
+            "Chinois",
+            "Autre"
+        ]
+
+        if langue not in langues_autorisees:
+            return render_template(
+                'admin/add_film.html',
+                erreur="La langue sélectionnée est invalide."
+            )
+
+        # Vérification du résumé
+        if not resume:
+            return render_template(
+                'admin/add_film.html',
+                erreur="Le résumé est obligatoire."
+            )
+
+        if len(resume) > 600:
+            return render_template(
+                'admin/add_film.html',
+                erreur="Le résumé ne doit pas dépasser 600 caractères."
+            )
+
+        # Vérification de l'affiche
+        if not affiche:
+            return render_template(
+                'admin/add_film.html',
+                erreur="L'affiche est obligatoire."
+            )
+
+        try:
+            connection = get_db_connection()
+
+            with connection.cursor() as cursor:
+
+                sql = """
+                    INSERT INTO film
+                    (nom_film, duree, interdit, resume, langue, affiche)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                """
+
+                valeurs = (
+                    titre,
+                    duree,
+                    interdit,
+                    resume,
+                    langue,
+                    affiche
+                )
+
+                cursor.execute(sql, valeurs)
+                connection.commit()
+
+            return render_template(
+                'admin/add_film.html',
+                film_enregistre=titre
+            )
+
+        except pymysql.MySQLError as error:
+
+            if connection:
+                connection.rollback()
+
+            print("Erreur SQL :", error)
+
+            return render_template(
+                'admin/add_film.html',
+                erreur="Erreur lors de l'enregistrement du film."
+            )
+
+        finally:
+            if connection:
+                connection.close()
+
+    return render_template('admin/add_film.html')
+
 
 
 
