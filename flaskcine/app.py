@@ -1,9 +1,11 @@
-from flask import Flask, jsonify,render_template,redirect,url_for,request
+
+from flask import Flask, jsonify, render_template, redirect, url_for, request
 import pymysql
 import pymysql.cursors
 from config import Config
 
 app = Flask(__name__)
+
 
 def get_db_connection():
     return pymysql.connect(
@@ -13,6 +15,8 @@ def get_db_connection():
         database=Config.DB_NAME,
         cursorclass=pymysql.cursors.DictCursor
     )
+
+
 @app.route('/')
 def home():
     connection = None
@@ -46,7 +50,7 @@ def home():
             cursor.execute(sql)
             resultat = cursor.fetchone()
 
-        # Affichage du template HTML avec les données récupérées
+        # Affichage du template HTML
         return render_template('index.html', seance=resultat)
 
     except pymysql.MySQLError as error:
@@ -59,6 +63,7 @@ def home():
         if connection is not None:
             connection.close()
 
+
 # Route sans variable : redirection vers l'accueil
 @app.route('/film/')
 def film_sans_variable():
@@ -66,7 +71,6 @@ def film_sans_variable():
 
 
 # Route avec variable : affichage des informations du film
-
 @app.route('/film/<int:id_film>')
 def film_avec_variable(id_film):
 
@@ -125,6 +129,7 @@ def film_avec_variable(id_film):
         if connection is not None:
             connection.close()
 
+
 @app.route('/seance/<int:numSalle>')
 def seances(numSalle):
 
@@ -176,6 +181,7 @@ def seances(numSalle):
     finally:
         if connection is not None:
             connection.close()
+
 
 @app.route('/getseance/<int:numSalle>')
 def getseances(numSalle):
@@ -235,30 +241,137 @@ def getseances(numSalle):
         if connection is not None:
             connection.close()
 
-@app.route('/form', methods=['GET', 'POST'])
-def formulaire():
+
+
+
+@app.route('/admin/add_film', methods=['GET', 'POST'])
+def add_film():
+
+    connection = None
 
     if request.method == 'POST':
 
-        # Récupération des données du formulaire
-        titre = request.form.get('titre')
-        duree = request.form.get('duree')
-        langue = request.form.get('langue')
-        interdit = request.form.get('interdit')
-        resume = request.form.get('resume')
-        affiche = request.form.get('affiche')
+        # Récupération des champs
+        titre = request.form.get('titre', '').strip()
+        duree = request.form.get('duree', '').strip()
+        langue = request.form.get('langue', '').strip()
+        interdit = 1 if request.form.get('interdit') == 'oui' else 0
+        resume = request.form.get('resume', '').strip()
+        affiche = request.form.get('affiche', '').strip()
 
-        # Affichage des informations dans la console
-        print("----- NOUVEAU FILM -----")
-        print("Titre :", titre)
-        print("Durée :", duree, "minutes")
-        print("Langue :", langue)
-        print("Interdit aux moins de 16 ans :", interdit)
-        print("Résumé :", resume)
-        print("Affiche :", affiche)
-        print("------------------------")
+        # Vérification du titre
+        if not titre:
+            return render_template(
+                'admin/add_film.html',
+                erreur="Le titre est obligatoire."
+            )
 
-    return render_template('formulaire.html', titre=titre)
+        if len(titre) > 100:
+            return render_template(
+                'admin/add_film.html',
+                erreur="Le titre ne doit pas dépasser 100 caractères."
+            )
+
+        # Vérification de la durée
+        try:
+            duree = int(duree)
+        except (ValueError, TypeError):
+            return render_template(
+                'admin/add_film.html',
+                erreur="La durée doit être un nombre entier."
+            )
+
+        if duree < 1 or duree > 600:
+            return render_template(
+                'admin/add_film.html',
+                erreur="La durée doit être comprise entre 1 et 600 minutes."
+            )
+
+        # Vérification de la langue
+        langues_autorisees = [
+            "Français",
+            "Anglais",
+            "Espagnol",
+            "Allemand",
+            "Japonais",
+            "Chinois",
+            "Autre"
+        ]
+
+        if langue not in langues_autorisees:
+            return render_template(
+                'admin/add_film.html',
+                erreur="La langue sélectionnée est invalide."
+            )
+
+        # Vérification du résumé
+        if not resume:
+            return render_template(
+                'admin/add_film.html',
+                erreur="Le résumé est obligatoire."
+            )
+
+        if len(resume) > 600:
+            return render_template(
+                'admin/add_film.html',
+                erreur="Le résumé ne doit pas dépasser 600 caractères."
+            )
+
+        # Vérification de l'affiche
+        if not affiche:
+            return render_template(
+                'admin/add_film.html',
+                erreur="L'affiche est obligatoire."
+            )
+
+        try:
+            connection = get_db_connection()
+
+            with connection.cursor() as cursor:
+
+                sql = """
+                    INSERT INTO film
+                    (nom_film, duree, interdit, resume, langue, affiche)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                """
+
+                valeurs = (
+                    titre,
+                    duree,
+                    interdit,
+                    resume,
+                    langue,
+                    affiche
+                )
+
+                cursor.execute(sql, valeurs)
+                connection.commit()
+
+            return render_template(
+                'admin/add_film.html',
+                film_enregistre=titre
+            )
+
+        except pymysql.MySQLError as error:
+
+            if connection:
+                connection.rollback()
+
+            print("Erreur SQL :", error)
+
+            return render_template(
+                'admin/add_film.html',
+                erreur="Erreur lors de l'enregistrement du film."
+            )
+
+        finally:
+            if connection:
+                connection.close()
+
+    return render_template('admin/add_film.html')
+
+
+
 
 if __name__ == '__main__':
     app.run(debug=True)

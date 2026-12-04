@@ -3,6 +3,12 @@
 
 {% block contenu %}
 
+{% if erreur %}
+    <div class="alert alert-danger mt-3">
+        {{ erreur }}
+    </div>
+{% endif %}
+
     {% if titre %}
     <div class="alert alert-success mt-3">
         Le film {{ titre }} est enregistré.
@@ -19,7 +25,7 @@
         <div class="mb-3">
             <label for="titre" class="form-label">Titre du film :</label>
             <input type="text" class="form-control"
-                   id="titre" name="titre" required>
+                   id="titre" name="titre" minlength="1" maxlength="100" required>
         </div>
 
         <!-- Durée -->
@@ -27,7 +33,7 @@
             <label for="duree" class="form-label">Durée en minutes :</label>
             <input type="number" class="form-control"
                    id="duree" name="duree"
-                   min="1" step="1" required>
+                   min="1" max="600" step="1" required>
         </div>
 
         <!-- Langue -->
@@ -57,14 +63,14 @@
         <div class="mb-3">
             <label for="resume" class="form-label">Résumé :</label>
             <textarea class="form-control" id="resume"
-                      name="resume" rows="5"></textarea>
+                      name="resume" rows="5" maxlength="600" required></textarea>
         </div>
 
         <!-- Affiche -->
         <div class="mb-3">
             <label for="affiche" class="form-label">Affiche :</label>
             <input type="text" class="form-control"
-                   id="affiche" name="affiche">
+                   id="affiche" name="affiche" required>
         </div>
 
         <!-- Bouton -->
