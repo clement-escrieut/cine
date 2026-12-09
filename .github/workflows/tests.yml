@@ -34,15 +34,15 @@ jobs:
          username: draco459
          key: ${{ secrets.ALWAYSDATA_SSH_KEY }}
          port: 22
-        script: |
+         script: |
             cd /home/draco459/www/cine/flaskCine
             git pull --ff-only origin master
      - name: Redemarrer le site Alwaysdata
        env:
          API_TOKEN: ${{ secrets.ALWAYSDATA_API_TOKEN }}
          SITE_ID: ${{ secrets.ALWAYSDATA_SITE_ID }}
-        run: |
-        curl --fail --silent --show-error \
+         run: |
+          curl --fail --silent --show-error \
           --request POST \
            --user "${API_TOKEN} account=draco459:" \
            "https://api.alwaysdata.com/v1/site/${SITE_ID}/restart/"
