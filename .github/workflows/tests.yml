@@ -15,7 +15,7 @@ jobs:
    runs-on: ubuntu-latest
    defaults:
      run:
-       working-directory: flaskine
+       working-directory: flaskcine
    steps:
      - name: Recuperer le code
        uses: actions/checkout@v6
