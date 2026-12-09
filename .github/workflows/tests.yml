@@ -27,7 +27,6 @@ jobs:
        run: pip install -r requirements.txt
      - name: Executer les tests
        run: python -m pytest
-       
      - name: Mettre a jour le site sur Alwaysdata
        uses: appleboy/ssh-action@v1.2.0
        with:
@@ -38,7 +37,6 @@ jobs:
         script: |
             cd /home/draco459/www/cine/flaskCine
             git pull --ff-only origin master
-           
      - name: Redemarrer le site Alwaysdata
        env:
          API_TOKEN: ${{ secrets.ALWAYSDATA_API_TOKEN }}
