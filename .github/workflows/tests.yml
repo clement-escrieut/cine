@@ -35,9 +35,9 @@ jobs:
          username: draco459
          key: ${{ secrets.ALWAYSDATA_SSH_KEY }}
          port: 22
-         script: |
-         cd /home/draco459/www/cine/flaskCine
-         git pull --ff-only origin master
+        script: |
+            cd /home/draco459/www/cine/flaskCine
+            git pull --ff-only origin master
            
      - name: Redemarrer le site Alwaysdata
        env:
