@@ -44,11 +44,12 @@ def home():
                 ORDER BY ABS(
                     TIMESTAMPDIFF(SECOND, NOW(), seance.date)
                 ) ASC
-                LIMIT 1
             """
 
             cursor.execute(sql)
+            print(sql)
             resultat = cursor.fetchone()
+            print(resultat)
 
         # Affichage du template HTML
         return render_template('index.html', seance=resultat)
