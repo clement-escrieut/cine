@@ -28,7 +28,7 @@ jobs:
      - name: Executer les tests
        run: python -m pytest
        
-       - name: Mettre a jour le site sur Alwaysdata
+     - name: Mettre a jour le site sur Alwaysdata
        uses: appleboy/ssh-action@v1.2.0
        with:
          host: ssh-draco459.alwaysdata.net
